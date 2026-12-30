@@ -1,7 +1,7 @@
 """Make a year of invented transactions in each bank's CSV layout, with known errors planted.
 
 Nothing here comes from a real account. truth.csv records the correct answer for
-every line, so evaluate.py can score the cleaner.
+every line, so evaluate.py can score the cleaner. statements.csv holds the monthly balances.
 """
 import argparse
 import csv
@@ -28,10 +28,29 @@ SHOPS = {
 # Shops that no merchant rule knows, so the cleaner must ask instead of guess.
 UNKNOWN = ["SQ *MESA MAKER FAIRE", "PY *SUNNYSLOPE BIKE", "SP DESERT PRINT CO", "SQ *LA PALMA STAND"]
 UNKNOWN_NAMES = ["Mesa Maker Faire", "Sunnyslope Bike", "Desert Print Co", "La Palma Stand"]
+UNKNOWN_CATEGORIES = ["Entertainment", "Transport", "Shopping", "Eating out"]
+# What each card prints as the category. Banks label some shops in unhelpful ways, so the
+# Mesa Maker Faire row is deliberately misleading (Discover and Amex call it merchandise).
+BANK_CATEGORIES = {
+    GOLD: {"Groceries": "Merchandise & Supplies-Groceries", "Eating out": "Restaurant-Restaurant",
+           "Transport": "Transportation-Taxis & Coach", "Travel": "Travel-Airline",
+           "Shopping": "Merchandise & Supplies-General Retail", "Entertainment": "Merchandise & Supplies-General Retail"},
+    DISCOVER: {"Eating out": "Restaurants", "Transport": "Automotive", "Shopping": "Merchandise",
+               "Entertainment": "Merchandise", "Utilities": "Services", "Insurance": "Insurance",
+               "Subscriptions": "Services", "Transfer": "Payments and Credits"}}
+OPENING = {CHECKING: 2400.0, SAVINGS: 4200.0, GOLD: 0.0, DISCOVER: 0.0}
+ACCOUNTS = {CHECKING: "Wells Fargo Checking", SAVINGS: "Amex Savings", GOLD: "Amex Gold", DISCOVER: "Discover"}
 SPIKES = [(date(2026, 2, 11), "Southwest Airlines", "SOUTHWES 526{n} DALLAS TX", 486.40, GOLD),
           (date(2026, 5, 20), "Best Buy", "BEST BUY 0000{n} TEMPE AZ", 749.99, DISCOVER),
           (date(2026, 8, 12), "Discount Tire", "DISCOUNT TIRE AZP {n}", 612.35, DISCOVER),
           (date(2026, 10, 7), "Southwest Airlines", "SOUTHWES 526{n} DALLAS TX", 538.20, GOLD)]
+
+
+def true_categories():
+    rules = Path(__file__).parent.parent / "config" / "merchants.csv"
+    with open(rules, encoding="utf-8") as f:
+        known = {r["merchant"]: r["category"] for r in csv.DictReader(f)}
+    return known | dict(zip(UNKNOWN_NAMES, UNKNOWN_CATEGORIES))
 
 
 def make_transactions(rng):
@@ -96,7 +115,11 @@ def make_transactions(rng):
             add(due, CHECKING, name, bank_text, -owed)
             add(due, file, name, card_text, owed)
             last = due
+    categories = true_categories()
     for i, row in enumerate(rows):
+        row["category"] = categories[row["merchant"]]
+        # Some rows have no bank category, as in real exports.
+        row["bank_category"] = "" if rng.random() < 0.15 else BANK_CATEGORIES.get(row["file"], {}).get(row["category"], "")
         row["ref"] = f"32026{rng.randrange(10**9, 10**10)}{i:04d}"
     return sorted(rows, key=lambda r: (r["date"], r["file"], r["text"]))
 
@@ -157,19 +180,36 @@ def write_files(rows, folder):
                 line += 1
                 d, t, a = r["show_date"], r["show_text"], r["show_amount"]
                 out.writerow({CHECKING: [d, a, "*", "", t],
-                              GOLD: [d, t, a, "", t, "", "", "", "", r["ref"], ""],
-                              DISCOVER: [d, d, t, a, ""],
+                              GOLD: [d, t, a, "", t, "", "", "", "", r["ref"], r["bank_category"]],
+                              DISCOVER: [d, d, t, a, r["bank_category"]],
                               SAVINGS: [d, t, a]}[file])
-                truth.append([file, line, r["date"], f"{r['amount']:.2f}", r["merchant"], r["error"]])
+                truth.append([file, line, r["date"], f"{r['amount']:.2f}", r["merchant"], r["category"], r["error"]])
     with open(folder / "truth.csv", "w", newline="", encoding="utf-8") as f:
         out = csv.writer(f, lineterminator="\n")
-        out.writerow(["file", "line", "date", "amount", "merchant", "error"])
+        out.writerow(["file", "line", "date", "amount", "merchant", "category", "error"])
         out.writerows(truth)
+
+
+def write_statements(rows, folder):
+    """Opening and closing balances, as printed on monthly statements. Cards show what is owed."""
+    with open(Path(folder) / "statements.csv", "w", newline="", encoding="utf-8") as f:
+        out = csv.writer(f, lineterminator="\n")
+        out.writerow(["account", "start", "end", "opening_balance", "closing_balance"])
+        for file, balance in OPENING.items():
+            card = -1 if file in (GOLD, DISCOVER) else 1
+            for m in range(12):
+                start = date(2025 + (11 + m) // 12, (11 + m) % 12 + 1, 1)
+                end = (start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+                closing = balance + card * sum(r["amount"] for r in rows if r["file"] == file and start <= r["date"] <= end)
+                out.writerow([ACCOUNTS[file], start, end, f"{balance:.2f}", f"{closing:.2f}"])
+                balance = closing
 
 
 def generate(folder, seed=2026):
     rng = random.Random(seed)
-    write_files(plant_errors(make_transactions(rng), rng), folder)
+    rows = make_transactions(rng)
+    write_files(plant_errors(rows, rng), folder)
+    write_statements(rows, folder)
 
 
 if __name__ == "__main__":

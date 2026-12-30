@@ -2,38 +2,45 @@
 
 Cleans messy bank and card CSVs into one table, so spending can be studied the way an engineer studies a process.
 
-**Status:** import and cleaning work. Categories and the dashboard come next. See the [initial plan](docs/initial-spec.md) and the [decision log](DECISIONS.md).
+![The dashboard](docs/dashboard.png)
+
+**Status:** the pipeline and dashboard work. The data-quality skill and the live demo come next. See the [initial plan](docs/initial-spec.md) and the [decision log](DECISIONS.md).
 
 All data in this repo is invented. Real statements belong in `private/`, which Git ignores.
 
-## Results so far
+## Results
 
-On 702 invented transactions with 60 planted errors:
+| Check | Sample data | 40 other generated years (average) |
+| --- | --- | --- |
+| Planted errors corrected with no help | 60 of 60 | 57.8 of 60 |
+| Planted errors corrected or flagged | 60 of 60 | 59.7 of 60 |
+| Good rows lost | 0 | 0 |
+| Statements that match to the cent | 48 of 48 | 47.9 of 48 |
+| Transactions in the right category | 99.9% | 99.3% |
+| Spending spikes found | 4 of 4 | 158 of 160 in total |
+| False alarms on the control chart | 0 of 52 weeks | 11 of 2,080 weeks in total |
 
-| Check | Result |
-| --- | --- |
-| Planted errors fixed or flagged | 60 of 60 |
-| Good rows flagged by mistake | 3 |
-| Wrong amounts left unflagged | 0 |
-
-The 3 false alarms are genuine repeat purchases that Discover's file cannot tell apart from duplicates.
-
-**Read these with care.** The same author wrote the errors and the cleaner, so 100% shows that the rules work as designed. It does not predict accuracy on real statements.
+**Read these with care.** The same author wrote the errors and the cleaner, so these numbers show that the rules work as designed. They do not predict accuracy on real statements. Without statement balances, repeats and wrong signs are flagged instead of corrected.
 
 ## Run it
 
 ```
 pip install -r requirements.txt
-python -m finance_analyzer.generate
-python -m finance_analyzer.evaluate
-python -m pytest
+streamlit run app.py
 ```
+
+For your own files, put them in `private/` and run `python -m finance_analyzer.pipeline private`. To settle flagged rows automatically, add a `statements.csv` laid out like the one in `data/sample`.
+
+To test: `pip install -r requirements-dev.txt`, then `python -m pytest`.
 
 ## How it works
 
-1. `generate.py` invents a year of transactions and plants errors, with the answers in `truth.csv`.
-2. `importers.py` recognizes each bank's layout and puts every file into one table.
-3. `clean.py` fixes what the data proves, flags what it only suggests, and logs both.
-4. `evaluate.py` compares the result with the answers.
+1. **Import** (`importers.py`) recognizes each bank's layout and builds one table.
+2. **Clean** (`clean.py`) fixes what the data proves, flags what it only suggests, and logs both.
+3. **Reconcile** (`reconcile.py`) is a mass balance: opening balance plus transactions must equal the closing balance. If exactly one combination of flagged rows closes the gap, it is applied.
+4. **Categorize** (`categorize.py`) uses your rules, then shops learned earlier, then the bank's own category.
+5. **Analyze** (`analyze.py`) computes the budget, monthly bills, Pareto ranking and control chart.
 
-Supported layouts: Wells Fargo checking, Amex Gold, Discover and Amex savings. The first three follow published descriptions of those exports. The Amex savings layout is an assumption until checked against a real file.
+`generate.py` invents the data, and `evaluate.py` scores the result against the answers.
+
+Supported layouts: Wells Fargo checking, Amex Gold, Discover and Amex savings. The Amex savings layout is an assumption, and the bank category labels in the sample are approximations.

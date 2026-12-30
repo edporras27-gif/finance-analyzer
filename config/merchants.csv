@@ -1,27 +1,27 @@
-pattern,merchant,is_transfer
-AMEX EPAYMENT|AMERICAN EXPRESS ACH|AUTOPAY PAYMENT,Amex card payment,yes
-DISCOVER E-PAYMENT|DIRECTPAY FULL BALANCE,Discover card payment,yes
-AMEX SAVINGS|TRANSFER FROM CHECKING,Savings transfer,yes
-SCHWAB,Schwab contribution,yes
-CANYON MFG,Canyon Manufacturing payroll,no
-INTEREST PAYMENT,Savings interest,no
-PALO VERDE APT,Palo Verde Apartments,no
-SRP|SALT RIVER PROJECT,Salt River Project,no
-COX COMM,Cox Communications,no
-T-?MOBILE|TMOBILE,T-Mobile,no
-GEICO,Geico,no
-SPOTIFY,Spotify,no
-NETFLIX,Netflix,no
-TRADER JOE,Trader Joe's,no
-FRYS|FRY'S,Fry's Food,no
-CHIPOTLE,Chipotle,no
-DUTCH BROS,Dutch Bros,no
-IN[- ]?N[- ]?OUT,In-N-Out Burger,no
-QT |QUIKTRIP,QuikTrip,no
-AMZN|AMAZON,Amazon,no
-TARGET,Target,no
-UBER,Uber,no
-EOS FITNESS,EoS Fitness,no
-SOUTHWES,Southwest Airlines,no
-BEST BUY,Best Buy,no
-DISCOUNT TIRE,Discount Tire,no
+pattern,merchant,category
+AMEX EPAYMENT|AMERICAN EXPRESS ACH|AUTOPAY PAYMENT,Amex card payment,Transfer
+DISCOVER E-PAYMENT|DIRECTPAY FULL BALANCE,Discover card payment,Transfer
+AMEX SAVINGS|TRANSFER FROM CHECKING,Savings transfer,Transfer
+SCHWAB,Schwab contribution,Transfer
+CANYON MFG,Canyon Manufacturing payroll,Income
+INTEREST PAYMENT,Savings interest,Income
+PALO VERDE APT,Palo Verde Apartments,Housing
+SRP|SALT RIVER PROJECT,Salt River Project,Utilities
+COX COMM,Cox Communications,Utilities
+T-?MOBILE|TMOBILE,T-Mobile,Utilities
+GEICO,Geico,Insurance
+SPOTIFY,Spotify,Subscriptions
+NETFLIX,Netflix,Subscriptions
+TRADER JOE,Trader Joe's,Groceries
+FRYS|FRY'S,Fry's Food,Groceries
+CHIPOTLE,Chipotle,Eating out
+DUTCH BROS,Dutch Bros,Eating out
+IN[- ]?N[- ]?OUT,In-N-Out Burger,Eating out
+QT |QUIKTRIP,QuikTrip,Transport
+AMZN|AMAZON,Amazon,Shopping
+TARGET,Target,Shopping
+UBER,Uber,Transport
+EOS FITNESS,EoS Fitness,Subscriptions
+SOUTHWES,Southwest Airlines,Travel
+BEST BUY,Best Buy,Shopping
+DISCOUNT TIRE,Discount Tire,Transport

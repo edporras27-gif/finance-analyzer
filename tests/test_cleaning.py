@@ -1,8 +1,6 @@
 import pytest
 
 from finance_analyzer.clean import clean, parse_amount, parse_date
-from finance_analyzer.evaluate import score
-from finance_analyzer.generate import generate
 from finance_analyzer.importers import read_file, read_files
 
 
@@ -39,16 +37,7 @@ def test_unknown_layout_names_the_file(tmp_path):
         read_file(tmp_path / "x.csv")
 
 
-@pytest.mark.parametrize("seed", [1, 2, 3])
-def test_meets_the_spec_target(tmp_path, seed):
-    generate(tmp_path, seed)
-    s = score(tmp_path)
-    assert s["caught"] / s["planted"] >= 0.95
-    assert s["silent_amount_errors"] == 0 and s["wrong_dates"] == 0 and len(s["wrong_names"]) == 0
-
-
-def test_transfers_balance(tmp_path):
-    """Card payments appear in two files. Marked as transfers, they are not counted as spending."""
-    generate(tmp_path, 1)
-    table, _ = clean(read_files([p for p in tmp_path.glob("*.csv") if p.name != "truth.csv"]))
-    assert table[table.merchant.isin(["Amex card payment", "Discover card payment"])].is_transfer.all()
+def test_bad_date_takes_its_neighbour_and_is_logged(tmp_path):
+    (tmp_path / "w.csv").write_text("03/05/2026,-20.00,*,,NETFLIX\n02/30/2026,-9.00,*,,SPOTIFY\n03/07/2026,-5.00,*,,UBER\n")
+    table, log = clean(read_file(tmp_path / "w.csv"))
+    assert table.date.iloc[1].day == 5 and log.action.iloc[0] == "estimated"

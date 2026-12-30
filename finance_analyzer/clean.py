@@ -1,7 +1,8 @@
 """Clean imported transactions.
 
 One principle: fix what the data proves, flag what it only suggests.
-Every fix and every flag goes in the change log. Flagged rows stay in the table.
+Every fix and every flag goes in the change log. Flagged rows stay in the table,
+and reconcile.py then settles the flags that the statement balances can prove.
 """
 import re
 from datetime import datetime
@@ -42,7 +43,7 @@ def tidy_name(text):
 
 def load_rules(path=RULES):
     rules = pd.read_csv(path)
-    return [(re.compile(r.pattern, re.I), r.merchant, r.is_transfer == "yes") for r in rules.itertuples()]
+    return [(re.compile(r.pattern, re.I), r.merchant, r.category) for r in rules.itertuples()]
 
 
 def clean(raw, rules=None):
@@ -64,15 +65,23 @@ def clean(raw, rules=None):
         value, normal = parse_date(text)
         dates[i] = value
         if value is None:
-            note(i, "flagged", "impossible_date", text)
+            pass  # handled below, once the other dates are known
         elif not normal:
             note(i, "fixed", "date_format", text, value.strftime("%m/%d/%Y"))
     df["date"] = pd.to_datetime(pd.Series(dates))
+    df["other_date"] = pd.Series(pd.NaT, index=df.index, dtype=df.date.dtype)
     for _, group in df.groupby("file"):
         far = (group.date - group.date.median()).abs().dt.days > MAX_DAYS_FROM_MIDDLE
-        for i in group.index[far]:
-            note(i, "flagged", "impossible_date", df.at[i, "raw_date"])
-            df.at[i, "date"] = pd.NaT
+        df.loc[group.index[far], "date"] = pd.NaT
+        # Bank files are in date order, so a bad date sits between its neighbours.
+        near = df.loc[group.index, "date"].ffill().bfill()
+        after = df.loc[group.index, "date"].bfill().ffill()
+        for i in group.index[df.loc[group.index, "date"].isna()]:
+            if pd.isna(near[i]):
+                note(i, "flagged", "impossible_date", df.at[i, "raw_date"])
+            else:
+                note(i, "estimated", "impossible_date", df.at[i, "raw_date"], f"{near[i]:%m/%d/%Y}")
+                df.at[i, "date"], df.at[i, "other_date"] = near[i], after[i]
 
     # 2. Amounts, with one sign rule for every account
     amounts = {}
@@ -86,20 +95,21 @@ def clean(raw, rules=None):
     df["amount"] = pd.Series(amounts, dtype="float64")
 
     # 3. Merchant names. Routine, so they are kept beside raw_description, not logged one by one.
-    names, transfers = {}, {}
+    names, categories = {}, {}
     for i, text in df.raw_description.items():
         if not text.strip():
-            names[i], transfers[i] = "Unknown", False
+            names[i], categories[i] = "Unknown", ""
             note(i, "flagged", "missing_description", "")
             continue
-        for pattern, merchant, is_transfer in rules:
+        for pattern, merchant, category in rules:
             if pattern.search(text):
-                names[i], transfers[i] = merchant, is_transfer
+                names[i], categories[i] = merchant, category
                 break
         else:
-            names[i], transfers[i] = tidy_name(text), False
+            names[i], categories[i] = tidy_name(text), ""
             note(i, "flagged", "unknown_merchant", text, names[i])
-    df["merchant"], df["is_transfer"] = pd.Series(names), pd.Series(transfers)
+    df["merchant"], df["category"] = pd.Series(names), pd.Series(categories)
+    df["is_transfer"] = df.category == "Transfer"
 
     # 4. Duplicates. A repeated bank reference proves one; matching details only suggest one.
     has_ref = df.reference != ""
@@ -117,6 +127,7 @@ def clean(raw, rules=None):
             note(i, "flagged", "possible_wrong_sign", f"{r.amount:.2f}", "money in from a shop, not marked as a refund")
 
     df["review"] = pd.Series({i: ", ".join(f) for i, f in flags.items()})
-    keep = ["date", "account", "merchant", "amount", "is_transfer", "review", "raw_description", "file", "line"]
+    keep = ["date", "account", "merchant", "amount", "category", "is_transfer", "review", "raw_description",
+            "bank_category", "other_date", "file", "line"]
     log = pd.DataFrame(log, columns=["file", "line", "action", "issue", "before", "after"])
     return df.loc[~proven, keep].reset_index(drop=True), log.sort_values(["file", "line"]).reset_index(drop=True)

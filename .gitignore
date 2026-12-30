@@ -6,3 +6,6 @@ private/
 *.csv
 !data/sample/*.csv
 !config/*.csv
+# Learned from your own statements, so it stays private too.
+config/learned_shops.csv
+results/
