@@ -1,10 +1,12 @@
 # Finance analyzer
 
+**[Open the live demo](https://finance-analyzer-eduardoporras.streamlit.app/)**. If it is asleep, click the button to wake it.
+
 Cleans messy bank and card CSVs into one table, so spending can be studied the way an engineer studies a process.
 
 ![The dashboard](docs/dashboard.png)
 
-**Status:** the pipeline and dashboard work. The data-quality skill and the live demo come next. See the [initial plan](docs/initial-spec.md) and the [decision log](DECISIONS.md).
+**Status:** the pipeline, dashboard, live demo and data-quality skill work. A code walkthrough comes next. See the [initial plan](docs/initial-spec.md) and the [decision log](DECISIONS.md).
 
 All data in this repo is invented. Real statements belong in `private/`, which Git ignores.
 
@@ -21,6 +23,12 @@ All data in this repo is invented. Real statements belong in `private/`, which G
 | False alarms on the control chart | 0 of 52 weeks | 11 of 2,080 weeks in total |
 
 **Read these with care.** The same author wrote the errors and the cleaner, so these numbers show that the rules work as designed. They do not predict accuracy on real statements. Without statement balances, repeats and wrong signs are flagged instead of corrected.
+
+## The data-quality skill
+
+`.claude/skills/data-quality` is a Claude Code skill that decides whether a data set can be trusted before anyone analyzes it. It asks the three questions Eduardo asks first: is the sample big enough, is it recent enough for the question, and where did it come from? A script measures size and age. The source always needs a human answer.
+
+On this project's own data, the verdict is **use with limits**: the dates are recent, but Travel has only 2 rows and the data is invented. In Claude Code, type `/data-quality` and name a CSV.
 
 ## Run it
 

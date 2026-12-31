@@ -17,6 +17,9 @@ Who decided what, and why. "Claude" entries are proposals Eduardo can overturn.
 | 2026-12-30 | Correct a flagged row only when exactly one combination makes the statement balance | Claude | Keeps the process automatic without guessing |
 | 2026-12-30 | Use medians for the control chart, and leave fixed bills out | Claude | Big purchases would stretch the limit that should catch them, and rent would hide everyday changes |
 | 2026-12-30 | Plot shares and the running total on one percent axis in the Pareto chart | Claude | Two different axes on one chart are easy to misread |
+| 2026-12-30 | Build the data-quality skill on sample size, age and source | Eduardo | The three things Eduardo checks before trusting a data set |
+| 2026-12-30 | Let a script measure size and age, but leave the source to a person | Claude | A file can't prove where it came from |
+| 2026-12-30 | Make the demo public and keep the code private for now | Eduardo, on Claude's suggestion | Recruiters need to open it without an account |
 
 ## Corrections
 
@@ -26,3 +29,5 @@ Who decided what, and why. "Claude" entries are proposals Eduardo can overturn.
 | 2026-12-30 | Bad dates near a month's end were placed in the wrong statement, so up to 4 of 48 did not balance | Scoring 20 generated years | The date now goes to the statement that balances |
 | 2026-12-30 | Budget labels overlapped the budget marks, and one was cut off on phones | Playwright screenshots | Labels moved past the marks |
 | 2026-12-30 | Headings skipped a level, which confuses screen readers | Impeccable's design checker | Heading levels fixed |
+| 2026-12-30 | The live demo was hidden from visitors | Opening the link signed out | Eduardo made the app public |
+| 2026-12-30 | The skill's script crashed on files with a gap in the dates | Its own test | Rows are renumbered before the gap is measured |
