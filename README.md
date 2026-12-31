@@ -6,7 +6,7 @@ Cleans messy bank and card CSVs into one table, so spending can be studied the w
 
 ![The dashboard](docs/dashboard.png)
 
-**Status:** the pipeline, dashboard, live demo and data-quality skill work. A code walkthrough comes next. See the [initial plan](docs/initial-spec.md) and the [decision log](DECISIONS.md).
+**Status:** the pipeline, dashboard, live demo and data-quality skill work. Read the [project report](docs/report.pdf), the [initial plan](docs/initial-spec.md) and the [decision log](DECISIONS.md).
 
 All data in this repo is invented. Real statements belong in `private/`, which Git ignores.
 
